@@ -100,7 +100,7 @@ jobs:
           template: .nais/nais.yaml
           variables: ${{ env.tmpvars }}
 
-      - uses: nais/setup@fb8692f65df9c904e2cdac5d395630ac876abdcf # v1.0.3
+      - uses: nais/setup@cc4e4226c3c8e819ded324ecd8608fd905347428 # v1.0.4
         with:
           team: teameresept
 
