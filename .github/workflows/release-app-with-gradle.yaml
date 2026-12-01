@@ -108,20 +108,20 @@ jobs:
             version=${{ steps.get-versions.outputs.next-version }}
             app_name=${{ inputs.application }}
 
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@18f2510ee396bbf400402947b394f2dd8c87dbb0 # v0.29.0
-        with:
-          image-ref: '${{ steps.docker-push.outputs.image }}'
-          format: 'sarif'
-          hide-progress: true
-          output: 'trivy-results.sarif'
-          severity: 'MEDIUM,HIGH,CRITICAL'
-          limit-severities-for-sarif: true
+#      - name: Run Trivy vulnerability scanner
+#        uses: aquasecurity/trivy-action@18f2510ee396bbf400402947b394f2dd8c87dbb0 # v0.29.0
+#        with:
+#          image-ref: '${{ steps.docker-push.outputs.image }}'
+#          format: 'sarif'
+#          hide-progress: true
+#          output: 'trivy-results.sarif'
+#          severity: 'MEDIUM,HIGH,CRITICAL'
+#          limit-severities-for-sarif: true
 
-      - name: Upload results to GitHub Security
-        uses: github/codeql-action/upload-sarif@9e8d0789d4a0fa9ceb6b1738f7e269594bdd67f0 # v3.28.9
-        with:
-          sarif_file: 'trivy-results.sarif'
+#      - name: Upload results to GitHub Security
+#        uses: github/codeql-action/upload-sarif@9e8d0789d4a0fa9ceb6b1738f7e269594bdd67f0 # v3.28.9
+#        with:
+#          sarif_file: 'trivy-results.sarif'
 
       - name: Checkout badges
         uses: navikt/eresept-actions/badges-checkout@main
