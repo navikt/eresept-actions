@@ -22,11 +22,29 @@ on:
         required: false
         type: boolean
         default: false
+      salsa:
+        description: 'if we shall generate a attestation for the image'
+        required: false
+        type: boolean
+        default: true
+      scan:
+        description: 'if we shall scan the image'
+        required: false
+        type: boolean
+        default: true
     secrets:
       webhook:
         required: true
       token:
         required: true
+    outputs:
+      image:
+        description: 'the docker image'
+        value: ${{ jobs.release.outputs.image }}
+      digest:
+        description: 'the image digest'
+        value: ${{ jobs.release.outputs.digest }}
+
 
 env:
   TZ: Europe/Oslo
@@ -36,13 +54,16 @@ jobs:
     timeout-minutes: 40
     name: Release ${{ inputs.application }}
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.docker-build-push.outputs.image }}
+      digest: ${{ steps.docker-build-push.outputs.digest }}
     permissions:
       actions: read # for private repositories
       contents: write
       id-token: write
       security-events: write # push sarif to github security
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           fetch-depth: 0
           repository: ${{ github.event.repository.owner.login }}/${{ inputs.application }}
@@ -51,20 +72,20 @@ jobs:
           show-progress: false
 
       - name: Create settings.xml
-        uses: whelk-io/maven-settings-xml-action@9dc09b23833fa9aa7f27b63db287951856f3433d #v22
+        uses: s4u/maven-settings-action@4cfd36368400327fd45dcb28f190ae7b85533deb #v4.1.0
         with:
-          repositories: '[{ "id": "eresept-parent", "name": "github", "url": "https://maven.pkg.github.com/navikt/eresept-parent", "releases": { "enabled": "true" }, "snapshots": { "enabled": "false" } }, { "id": "xerces", "name": "github", "url": "https://maven.pkg.github.com/navikt/xerces-xmlschema-1.1", "releases": { "enabled": "true" }, "snapshots": { "enabled": "false" } }]'
-          servers: '[{ "id": "eresept-parent", "username": "${{ github.actor }}", "password": "${{ secrets.token }}" }, { "id": "xerces", "username": "${{ github.actor }}", "password": "${{ secrets.token }}" }]'
-          output_file: maven-settings.xml
+          repositories: '[{"id": "eresept-parent","name": "github","url": "https://maven.pkg.github.com/navikt/eresept-parent"}, {"id": "xerces","name": "github","url": "https://maven.pkg.github.com/navikt/xerces-xmlschema-1.1"}]'
+          servers: '[{"id": "eresept-parent", "username": "${{ github.actor }}", "password": "${{ secrets.token }}"}, {"id": "xerces", "username": "${{ github.actor }}", "password": "${{ secrets.token }}"}]'
+          path: maven-settings.xml
 
-      - uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 #v4.7.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 #v6.3.0
         with:
           distribution: 'temurin'
           java-version: '${{ inputs.java-version }}'
           overwrite-settings: true
 
       - name: Cache local Maven repository
-        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ inputs.application }}
@@ -77,12 +98,14 @@ jobs:
       - name: get versions, changelog and more
         id: get-versions
         uses: navikt/eresept-actions/get-versions-and-more@main
+        with:
+          application-version: '${{ inputs.application-version }}'
 
       - name: Compile and test
         run: |
-          mvn --batch-mode versions:set -DnewVersion=${NEXT_VERSION} -DgenerateBackupPoms=false -DprocessAllModules=true --settings maven-settings.xml
+          mvn -ntp --batch-mode versions:set -DnewVersion=${NEXT_VERSION} -DgenerateBackupPoms=false -DprocessAllModules=true --settings maven-settings.xml
           SKIPTESTS=$(if [ "${SKIP}" = "true" ]; then echo "-DskipTests"; else echo ""; fi) 
-          mvn --batch-mode clean install --no-transfer-progress $SKIPTESTS -Ddetekt.skip=${SKIP} --settings maven-settings.xml
+          mvn -ntp --batch-mode clean install --no-transfer-progress $SKIPTESTS -Ddetekt.skip=${SKIP} --settings maven-settings.xml
         env:
           SKIP: ${{ inputs.skip-tests }}
           NEXT_VERSION: ${{ steps.get-versions.outputs.next-version }}
@@ -95,21 +118,26 @@ jobs:
           NEXT_VERSION: ${{ steps.get-versions.outputs.next-version }}
 
       - name: Docker build and push
-        id: docker-push
-        uses: nais/docker-build-push@791ebb6f74b82849c742a9bc9c97abe44c6c111f # v0
+        id: docker-build-push
+        uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f # v0
         with:
           team: teameresept
           docker_context: ${{ steps.get-versions.outputs.docker-dir }}
           dockerfile: ${{ steps.get-versions.outputs.docker-dir }}/Dockerfile
           tag: ${{ steps.get-versions.outputs.next-version }}
+          salsa: ${{ inputs.salsa }}
           build_args: |
             version=${{ steps.get-versions.outputs.next-version }}
             app_name=${{ inputs.application }}
 
+      - name: Checkout badges
+        uses: navikt/eresept-actions/badges-checkout@main
+
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@18f2510ee396bbf400402947b394f2dd8c87dbb0 # v0.29.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        if: ${{ inputs.scan }}
         with:
-          image-ref: '${{ steps.docker-push.outputs.image }}'
+          image-ref: '${{ steps.docker-build-push.outputs.image }}'
           format: 'sarif'
           hide-progress: true
           output: 'trivy-results.sarif'
@@ -117,12 +145,11 @@ jobs:
           limit-severities-for-sarif: true
 
       - name: Upload results to GitHub Security
-        uses: github/codeql-action/upload-sarif@9e8d0789d4a0fa9ceb6b1738f7e269594bdd67f0 # v3.28.9
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v3.29.5
+        if: ${{ inputs.scan }}
         with:
           sarif_file: 'trivy-results.sarif'
 
-      - name: Checkout badges
-        uses: navikt/eresept-actions/badges-checkout@main
 
       - name: Calculate execution time
         run: |
@@ -156,15 +183,6 @@ jobs:
           filename: 'rel-exec-time'
           logo: 'stopwatch'
 
-      - name: Scan date badge
-        uses: navikt/eresept-actions/badges-create@main
-        with:
-          left: 'scanned'
-          right: '${{ steps.get-versions.outputs.current-datetime }}'
-          color: 'blue'
-          filename: 'scan-date'
-          logo: 'shield'
-
       - name: Commit badges
         uses: navikt/eresept-actions/badges-commit@main
 
@@ -182,8 +200,9 @@ jobs:
           status: "${{ job.status }}"
           username: "release ${{ inputs.application }}:${{ steps.get-versions.outputs.next-version }}"
           icon: ":docker:"
-          title-success: "Released _*${{ inputs.application }}:${{ steps.get-versions.outputs.next-version }}*_ in ${{ env.exectime }} seconds"
-          title-failure: "Release of _*${{ inputs.application }}*_ failed"
-          title-cancelled: "Release of _*${{ inputs.application }}*_ was cancelled"
+          title-success: "Released ${{ inputs.application }}:${{ steps.get-versions.outputs.next-version }} in ${{ env.exectime }} seconds"
+          title-failure: "Release of ${{ inputs.application }} failed"
+          title-cancelled: "Release of ${{ inputs.application }} was cancelled"
           message-success: "```${{ steps.get-versions.outputs.changelog }}```"
           webhook: ${{ secrets.webhook }}
+

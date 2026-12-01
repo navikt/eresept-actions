@@ -1,0 +1,61 @@
+name: 'Update the image digest'
+
+on:
+  workflow_call:
+    secrets:
+      token:
+        description: 'github token'
+        required: true
+      webhook:
+        description: 'slack webhook'
+        required: false
+
+jobs:
+  digest-update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: |
+          echo "DT=$(date '+%Y-%m-%d %H:%M:%S')" >> $GITHUB_ENV
+          echo "B=$(date '+%Y%m%d-%H%M%S')" >> $GITHUB_ENV
+
+      - uses: navikt/digestabot@3302a753e533ceb9ec216de7f78345436cd636e3 #v1.2
+        id: digestabot
+        with:
+          token: ${{ secrets.token }}
+          team: teameresept
+          labels-for-pr: 'automated pr, image digest update, automerge'
+          branch-for-pr: 'image-digest-update-${{ env.B }}'
+          title-for-pr: 'Update image digest at ${{ env.DT }}'
+          description-for-pr: 'Update of image digest'
+          commit-message: 'Update of image digest at ${{ env.DT }} [ci skip]'
+
+      - name: merge
+        if: ${{ steps.digestabot.outputs.pull_request_number != '' }}
+        run: gh pr merge --auto --squash --delete-branch "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/${{ steps.digestabot.outputs.pull_request_number }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: report to slack
+        if: ${{ steps.digestabot.outputs.pull_request_number != '' }}
+        uses: navikt/eresept-actions/slack-notify@main
+        with:
+          status: "${{ job.status }}"
+          username: "digestabot ${{ github.event.repository.name }}"
+          icon: ":github2:"
+          title-success: "Merged PR #${{ steps.digestabot.outputs.pull_request_number }} ${{ github.event.repository.name }}"
+          message-success: "Changed files:\n```${{ steps.digestabot.outputs.changed_files }}```"
+          webhook: ${{ secrets.webhook }}
+
+      - name: Summary
+        if: ${{ steps.digestabot.outputs.pull_request_number != '' }}
+        run: |
+          echo "### Merged PR" >> $GITHUB_STEP_SUMMARY
+          echo "Changed file: ${{ steps.digestabot.outputs.changed_files }}" >> $GITHUB_STEP_SUMMARY

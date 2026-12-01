@@ -12,6 +12,11 @@ on:
         required: false
         type: string
         # no default
+      cluster-postfix:
+        description: 'The cluster postfix, fss (default) or gcp'
+        required: false
+        type: string
+        default: 'fss'
       environments:
         description: 'The environments to deploy applications to (stringified JSON object listing application, eg: "[\"q1\",\"p\"]")'
         required: true
@@ -30,21 +35,22 @@ jobs:
     timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
+      actions: read # for private re
       contents: write
       id-token: write
     strategy:
       matrix:
         application: ${{ fromJson(inputs.applications) }}
         environment: ${{ fromJson(inputs.environments) }}
-    name: Deploy ${{ matrix.application }} ${{ inputs.application-version }} to ${{ matrix.environment }}
+    name: 'Deploy ${{ matrix.application }} ${{ inputs.application-version }} to ${{ matrix.environment }} (${{ inputs.cluster-postfix }})'
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           fetch-depth: 0
           repository: ${{ github.event.repository.owner.login }}/${{ matrix.application }}
           ref: '${{ github.ref_name }}'
-          token: ${{ secrets.token }}
           persist-credentials: true
+          show-progress: false
 
       - name: Start time and timezone
         run: |
@@ -59,7 +65,7 @@ jobs:
         run: |
           RELVERSION=$(echo ${INPUT_VERSION:-$LASTVERSION})
           echo "relversion=$RELVERSION" >> $GITHUB_ENV
-          echo "cluster=$(if [ "${E}" == "p" ]; then echo prod-fss; else echo dev-fss ; fi)" >> $GITHUB_ENV
+          echo "cluster=$(if [ "${E}" == "p" ]; then echo prod-${CLUSTER_POSTFIX}; else echo dev-${CLUSTER_POSTFIX} ; fi)" >> $GITHUB_ENV
           POSTFIX=$(if [ "${E}" != "p" -a "${E}" != "q1" ]; then echo "-${E}"; else echo ""; fi)
           echo "deployapp=${APP}$POSTFIX" >> $GITHUB_ENV
           echo "deployappver=${APP}$POSTFIX:$RELVERSION" >> $GITHUB_ENV
@@ -68,20 +74,42 @@ jobs:
           INPUT_VERSION: ${{ inputs.application-version }}
           E: ${{ matrix.environment }}
           APP: ${{ matrix.application }}
+          CLUSTER_POSTFIX: ${{ inputs.cluster-postfix }}
 
       - name: Docker login
-        uses: nais/login@8ebbba35984d713e500e5d6c4ceec1cf3026e30c #v0
+        uses: nais/login@40b72a35a18ddf2ad74b632461139ab838cc2a2f #v0
         id: login
         with:
           team: teameresept
 
-      - name: Deploy ${{ env.deployapp }} to ${{matrix.environment }}
-        uses: nais/deploy/actions/deploy@cf3328cbfdd3103c70d751f96554aece3aa0bd87 #v2
+      - name: Pre templating
+        run: |
+          tmpvars="${RUNNER_TEMP}/vars.yaml"
+          echo "tmpvars=$tmpvars" >> $GITHUB_ENV
+          cp ${VARS} $tmpvars
+          echo "image: ${IMAGE}" > $tmpvars
+          cat ${VARS} >> $tmpvars
+        env:
+          VARS: .nais/nais.vars.${{ env.cluster }}.${{ matrix.environment }}.yaml
+          IMAGE: ${{ steps.login.outputs.registry }}/${{ matrix.application }}:${{ env.relversion }}
+
+      - name: Templating
+        id: template
+        uses: navikt/eresept-actions/templating@main
+        with:
+          template: .nais/nais.yaml
+          variables: ${{ env.tmpvars }}
+
+      - uses: nais/setup@fb8692f65df9c904e2cdac5d395630ac876abdcf # v1.0.3
+        with:
+          team: teameresept
+
+      - name: Deploy ${{ env.deployapp }} to ${{ matrix.environment }} in ${{ env.cluster }}
+        run: |
+          nais apply ${RESOURCE} --environment ${CLUSTER} --wait
         env:
           CLUSTER: ${{ env.cluster }}
-          RESOURCE: .nais/nais.yaml
-          VARS: .nais/nais.vars.${{ matrix.environment }}.yaml
-          IMAGE: ${{ steps.login.outputs.registry }}/${{ matrix.application }}:${{ env.relversion }}
+          RESOURCE: ${{ steps.template.outputs.output }}
 
       - name: Calculate execution time
         run: |
@@ -94,19 +122,19 @@ jobs:
       - name: Deploy version badge
         uses: navikt/eresept-actions/badges-create@main
         with:
-          left: '${{ matrix.environment }} version'
+          left: '${{ env.cluster }} ${{ matrix.environment }}  version'
           right: '${{ env.relversion }}'
           color: 'blue'
-          filename: 'deploy-version-${{ matrix.environment }}'
+          filename: 'deploy-version-${{ env.cluster }}-${{ matrix.environment }}'
           logo: 'tag'
 
       - name: Deploy date badge
         uses: navikt/eresept-actions/badges-create@main
         with:
-          left: '${{ matrix.environment }} date'
+          left: '${{ env.cluster }} ${{ matrix.environment }} date'
           right: '${{ steps.get-versions.outputs.current-datetime }}'
           color: 'blue'
-          filename: 'deploy-date-${{ matrix.environment }}'
+          filename: 'deploy-date-${{ env.cluster }}-${{ matrix.environment }}'
           logo: 'calendar'
 
       - name: Commit badges
@@ -122,11 +150,9 @@ jobs:
         uses: navikt/eresept-actions/slack-notify@main
         with:
           status: "${{ job.status }}"
-          username: "deploy ${{ env.deployappver }} -> ${{ matrix.environment }}"
+          username: "deploy ${{ env.deployappver }} -> ${{ env.cluster }} ${{ matrix.environment }}"
           icon: ":naiser:"
-          title-success: "Deployed _*${{ env.deployappver }}*_ to _*${{ matrix.environment }}*_ in _*${{ env.cluster }}*_ in ${{ env.exectime }} seconds"
-          title-failure: "Deploy of _*${{ env.deployappver }}*_ to _*${{ matrix.environment }}*_ in _*${{ env.cluster }}*_ failed"
-          title-cancelled: "Deploy of _*${{ env.deployappver }}*_ to _*${{ env.cluster }}*_ in _*${{ env.cluster }}*_ was cancelled"
-          message-success: "${{ env.deployappver }}"
-          message-cancelled: "${{ env.deployappver }}"
+          title-success: "Deployed ${{ env.deployappver }} to ${{ matrix.environment }} in ${{ env.cluster }} in ${{ env.exectime }} seconds"
+          title-failure: "Deploy of ${{ env.deployappver }} to ${{ matrix.environment }} in ${{ env.cluster }} failed"
+          title-cancelled: "Deploy of ${{ env.deployappver }} to ${{ env.cluster }} in ${{ env.cluster }} was cancelled"
           webhook: ${{ secrets.webhook }}

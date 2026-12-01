@@ -1,12 +1,6 @@
 name: trivy scan, re-usable
 on:
   workflow_call:
-    inputs:
-      skip-update:
-        description: 'Skip trivy update database or not, TODO delete later'
-        required: false
-        type: boolean
-        default: true
     secrets:
       token:
         description: 'token'
@@ -23,13 +17,14 @@ jobs:
       security-events: write # push sarif to github security
     name: Security scan of latest image in ${{ github.event.repository.name }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           fetch-depth: 0
           repository: ${{ github.event.repository.full_name }}
           ref: '${{ github.ref_name }}'
           token: ${{ secrets.token }}
           persist-credentials: true
+          show-progress: false
 
       - name: Start time and timezone
         run: |
@@ -41,13 +36,13 @@ jobs:
         uses: navikt/eresept-actions/get-versions-and-more@main
 
       - name: Docker login
-        uses: nais/login@8ebbba35984d713e500e5d6c4ceec1cf3026e30c #v0
+        uses: nais/login@40b72a35a18ddf2ad74b632461139ab838cc2a2f #v0
         id: login
         with:
           team: teameresept
 
       - name: Run Trivy vulnerability scanner on docker image
-        uses: aquasecurity/trivy-action@18f2510ee396bbf400402947b394f2dd8c87dbb0 # v0.29.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ steps.login.outputs.registry }}/${{ github.event.repository.name }}:${{ steps.get-versions.outputs.current-version }}
           format: "sarif"
@@ -57,7 +52,7 @@ jobs:
           limit-severities-for-sarif: true
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@9e8d0789d4a0fa9ceb6b1738f7e269594bdd67f0 # v3.28.9
+        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           sarif_file: "trivy-results.sarif"
 

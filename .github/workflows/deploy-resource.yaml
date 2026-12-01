@@ -3,7 +3,7 @@ on:
   workflow_call:
     inputs:
       version:
-        description: 'The version/tag to deploy, main or a tag (include the leading v in the tag)'
+        description: 'The version/tag to deploy, main or a tag'
         required: true
         type: string
       file:
@@ -33,33 +33,45 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-latest
     permissions:
+      actions: read # for private repositories
       contents: write
       id-token: write
     name: deploy ${{ inputs.file }} to ${{ inputs.cluster }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           fetch-depth: 0
           repository: ${{ github.event.repository.full_name}}
-          ref: '${{ inputs.version }}'
+          ref: '${{ github.ref_name }}'
           persist-credentials: true
+          show-progress: false
 
       - name: Create variables
         shell: bash
         run: |
           lasttag=$(git describe --tags --abbrev=0)
           tag=$(if [ "${VER}" == "main" ]; then echo $lasttag; else echo ${VER} | sed 's/ //g; s/v//'; fi)
-          echo "deployver=$(echo $tag)" >> $GITHUB_ENV
-          echo "deploydate=$(date '+%Y-%m-%d %H:%M:%S')" >> $GITHUB_ENV
+          echo "deployver=$tag" >> $GITHUB_ENV
         env:
           VER: ${{ inputs.version }}
 
+      - name: Templating
+        id: template
+        uses: navikt/eresept-actions/templating@main
+        with:
+          template: .nais/${{ inputs.file }}.yaml
+          variables: .nais/${{ inputs.vars }}.${{ inputs.cluster }}.yaml
+
+      - uses: nais/setup@fb8692f65df9c904e2cdac5d395630ac876abdcf # v1.0.3
+        with:
+          team: teameresept
+
       - name: Deploy
-        uses: nais/deploy/actions/deploy@cf3328cbfdd3103c70d751f96554aece3aa0bd87 #v2
+        run: |
+          nais apply ${RESOURCE} --environment ${CLUSTER} --wait
         env:
           CLUSTER: ${{ inputs.cluster }}
-          RESOURCE: .nais/${{ inputs.file }}.yaml
-          VARS: .nais/${{ inputs.vars }}.${{ inputs.cluster }}.yaml
+          RESOURCE: ${{ steps.template.outputs.output }}
 
       - name: Checkout badges
         uses: navikt/eresept-actions/badges-checkout@main
@@ -92,9 +104,7 @@ jobs:
           status: "${{ job.status }}"
           username: "eresept deploy ${{ inputs.file }}"
           icon: "${{ inputs.icon }}"
-          title-success: "Deployed _*${{ inputs.file }}:${{ env.deployver }}*_ to _*${{ inputs.cluster }}*_"
-          title-failure: "Deploy of _*${{ inputs.file }}:${{ env.deployver }}*_ to _*${{ inputs.cluster }}*_ failed"
-          title-cancelled: "Deploy of _*${{ inputs.file }}:${{ env.deployver }}*_ to _*${{ inputs.cluster }}*_ was cancelled"
-          message-success: "${{ inputs.file }}:${{ env.deployver }}"
-          message-cancelled: "${{ inputs.file }}:${{ env.deployver }}"
+          title-success: "Deployed ${{ inputs.file }}:${{ env.deployver }} to ${{ inputs.cluster }}"
+          title-failure: "Deploy of ${{ inputs.file }}:${{ env.deployver }} to ${{ inputs.cluster }} failed"
+          title-cancelled: "Deploy of ${{ inputs.file }}:${{ env.deployver }} to ${{ inputs.cluster }} was cancelled"
           webhook: ${{ secrets.webhook }}

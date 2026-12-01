@@ -7,7 +7,7 @@ on:
         description: the java version to use
         required: false
         type: number
-        default: 21
+        default: 25
     secrets:
       token:
         description: 'github token'
@@ -30,25 +30,25 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-${{ github.event.repository.name }}-${{ github.ref }}
       cancel-in-progress: true
-    if: github.event.pull_request.user.login != 'dependabot[bot]' || github.event_name != 'push'
+    if: github.event_name != 'pull_request' || github.actor != 'dependabot[bot]'
     strategy:
       fail-fast: false
       matrix:
         language: [ 'java' ]
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           persist-credentials: false
 
-      - uses: gradle/actions/wrapper-validation@94baf225fe0a508e581a564467443d0e2379123b # v4.3.0
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      - uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 #v4.7.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 #v6.3.0
         with:
           distribution: 'temurin'
           java-version: '${{ inputs.java-version }}'
           cache: gradle
 
-      - uses: github/codeql-action/init@9e8d0789d4a0fa9ceb6b1738f7e269594bdd67f0 # v3.28.9
+      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           languages: ${{ matrix.language }}
 
@@ -58,7 +58,7 @@ jobs:
         run: ./gradlew assemble --no-daemon
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@9e8d0789d4a0fa9ceb6b1738f7e269594bdd67f0 # v3.28.9
+        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           category: "/language:${{matrix.language}}"
 
@@ -69,9 +69,7 @@ jobs:
           status: "${{ job.status }}"
           username: "codeql ${{ github.event.repository.name }}"
           icon: ":mag:"
-          title-success: "CodeQL scan of _*${{ github.event.repository.name }}*_ passed"
-          title-failure: "CodeQL scan of _*${{ github.event.repository.name }}*_ failed"
-          title-cancelled: "CodeQL scan of _*${{ github.event.repository.name }}*_ was cancelled"
-          message-success: "CodeQL scan of _*${{ github.event.repository.name }}*_ passed"
-          message-cancelled: "CodeQL scan of _*${{ github.event.repository.name }}*_ was cancelled"
+          title-success: "CodeQL scan of ${{ github.event.repository.name }} passed"
+          title-failure: "CodeQL scan of ${{ github.event.repository.name }} failed"
+          title-cancelled: "CodeQL scan of ${{ github.event.repository.name }} was cancelled"
           webhook: ${{ secrets.webhook }}

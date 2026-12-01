@@ -29,7 +29,7 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - if: ${{ env.BADGES == 'true' && github.event_name != 'pull_request' }}
+    - if: ${{ env.BADGES == '0' && github.event_name != 'pull_request' }}
       shell: bash
       run: $GITHUB_ACTION_PATH/mkbadges.sh ${DIR}/${NAME} $GITHUB_ACTION_PATH ${TMP}
       env:
@@ -37,8 +37,8 @@ runs:
         NAME: ${{ inputs.jacoco-name }}
         TMP: ${{ runner.temp }}
 
-    - if: ${{ env.BADGES == 'true' && github.event_name != 'pull_request' }}
-      uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 #v4.6.0
+    - if: ${{ env.BADGES == '0' && github.event_name != 'pull_request' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
       with:
         name: jacoco-report
         path: ${{ inputs.jacoco-dir }}

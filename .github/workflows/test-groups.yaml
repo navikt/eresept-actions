@@ -34,26 +34,26 @@ jobs:
     env:
       slack_webhook: ${{ secrets.webhook }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Create settings.xml
-        uses: whelk-io/maven-settings-xml-action@9dc09b23833fa9aa7f27b63db287951856f3433d #v22
+        uses: s4u/maven-settings-action@4cfd36368400327fd45dcb28f190ae7b85533deb #v4.1.0
         with:
-          repositories: '[{ "id": "eresept-parent", "name": "github", "url": "https://maven.pkg.github.com/navikt/eresept-parent", "releases": { "enabled": "true" }, "snapshots": { "enabled": "false" } }, { "id": "xerces", "name": "github", "url": "https://maven.pkg.github.com/navikt/xerces-xmlschema-1.1", "releases": { "enabled": "true" }, "snapshots": { "enabled": "false" } }]'
-          servers: '[{ "id": "eresept-parent", "username": "${{ github.actor }}", "password": "${{ secrets.token }}" }, { "id": "xerces", "username": "${{ github.actor }}", "password": "${{ secrets.token }}" }]'
-          output_file: maven-settings.xml
+          repositories: '[{"id": "eresept-parent","name": "github","url": "https://maven.pkg.github.com/navikt/eresept-parent"}, {"id": "xerces","name": "github","url": "https://maven.pkg.github.com/navikt/xerces-xmlschema-1.1"}]'
+          servers: '[{"id": "eresept-parent", "username": "${{ github.actor }}", "password": "${{ secrets.token }}"}, {"id": "xerces", "username": "${{ github.actor }}", "password": "${{ secrets.token }}"}]'
+          path: maven-settings.xml
 
-      - uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 #v4.7.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 #v6.3.0
         with:
           distribution: 'temurin'
           java-version: '${{ inputs.java-version }}'
           overwrite-settings: false
 
       - name: Cache local Maven repository
-        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ github.event.repository.name }}
@@ -92,9 +92,9 @@ jobs:
           status: "${{ job.status }}"
           username: "test ${{ github.event.repository.name }}"
           icon: ":github2:"
-          title-success: "Tested tests in group ${{ inputs.groups }} in _*${{ github.event.repository.name }}*_ in ${{ env.exectime }} seconds"
-          title-failure: "Testing tests in group ${{ inputs.groups }} in _*${{ github.event.repository.name }}*_ failed"
-          title-cancelled: "Testing tests in group ${{ inputs.groups }} of _*${{ github.event.repository.name }}*_ was cancelled"
+          title-success: "Tested tests in group ${{ inputs.groups }} in ${{ github.event.repository.name }} in ${{ env.exectime }} seconds"
+          title-failure: "Testing tests in group ${{ inputs.groups }} in ${{ github.event.repository.name }} failed"
+          title-cancelled: "Testing tests in group ${{ inputs.groups }} of ${{ github.event.repository.name }} was cancelled"
           message-success: "${{ env.commit_msg }}"
           message-cancelled: "${{ env.commit_msg }}"
           webhook: ${{ secrets.webhook }}

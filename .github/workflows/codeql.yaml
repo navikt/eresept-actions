@@ -30,44 +30,44 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-${{ github.event.repository.name }}-${{ github.ref }}
       cancel-in-progress: true
-    if: github.event.pull_request.user.login != 'dependabot[bot]' || github.event_name != 'push'
+    if: github.event_name != 'pull_request' || github.actor != 'dependabot[bot]'
     strategy:
       fail-fast: false
       matrix:
-        language: [ 'java', 'actions', 'javascript' ]
+        language: [ 'java', 'actions', 'javascript', 'go' ]
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 #v4.7.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 #v6.3.0
         with:
           distribution: 'temurin'
           java-version: '${{ inputs.java-version }}'
           overwrite-settings: false
 
       - name: Cache local Maven repository
-        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ github.event.repository.name }}
 
-      - uses: github/codeql-action/init@9e8d0789d4a0fa9ceb6b1738f7e269594bdd67f0 # v3.28.9
+      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           languages: ${{ matrix.language }}
 
       - name: Create settings.xml
-        uses: whelk-io/maven-settings-xml-action@9dc09b23833fa9aa7f27b63db287951856f3433d #v22
+        uses: s4u/maven-settings-action@4cfd36368400327fd45dcb28f190ae7b85533deb #v4.1.0
         with:
-          repositories: '[{ "id": "eresept-parent", "name": "github", "url": "https://maven.pkg.github.com/navikt/eresept-parent", "releases": { "enabled": "true" }, "snapshots": { "enabled": "false" } }]'
-          servers: '[{ "id": "eresept-parent", "username": "${{ github.actor }}", "password": "${{ secrets.token }}" }]'
-          output_file: maven-settings.xml
+          repositories: '[{"id": "eresept-parent","name": "github","url": "https://maven.pkg.github.com/navikt/eresept-parent"}]'
+          servers: '[{"id": "eresept-parent", "username": "${{ github.actor }}", "password": "${{ secrets.token }}"}]'
+          path: maven-settings.xml
 
       - name: Compile for CodeQL scan
         run: mvn compile -B --no-transfer-progress -DskipTests -Ddetekt.skip=true --settings maven-settings.xml
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@9e8d0789d4a0fa9ceb6b1738f7e269594bdd67f0 # v3.28.9
+        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           category: "/language:${{matrix.language}}"
 
@@ -78,9 +78,7 @@ jobs:
           status: "${{ job.status }}"
           username: "codeql ${{ github.event.repository.name }}"
           icon: ":mag:"
-          title-success: "CodeQL scan of _*${{ github.event.repository.name }}*_ passed"
-          title-failure: "CodeQL scan of _*${{ github.event.repository.name }}*_ failed"
-          title-cancelled: "CodeQL scan of _*${{ github.event.repository.name }}*_ was cancelled"
-          message-success: "CodeQL scan of _*${{ github.event.repository.name }}*_ passed"
-          message-cancelled: "CodeQL scan of _*${{ github.event.repository.name }}*_ was cancelled"
+          title-success: "CodeQL scan of ${{ github.event.repository.name }} passed"
+          title-failure: "CodeQL scan of ${{ github.event.repository.name }} failed"
+          title-cancelled: "CodeQL scan of ${{ github.event.repository.name }} was cancelled"
           webhook: ${{ secrets.webhook }}

@@ -1,6 +1,5 @@
 #!/usr/bin/bash
-
-inloc=$(git branch --list badges)
-inrem=$(git ls-remote --heads origin badges)
-if [ -z "$inloc" -a -z "$inrem" ]; then echo false; else echo true; fi
+git config --global url."https://x-access-token:${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"
+git ls-remote --exit-code --heads origin badges > /dev/null 2>&1
+echo -n "$?"
 
