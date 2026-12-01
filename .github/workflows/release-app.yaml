@@ -119,7 +119,7 @@ jobs:
 
       - name: Docker build and push
         id: docker-build-push
-        uses: nais/docker-build-push@588f76a6f45aeb1e75d5e8417ec6ef6d79b2b39f # v0
+        uses: nais/docker-build-push@6394144a53cad0332745f24a8302f5efaf81719a # v1.0.0
         with:
           team: teameresept
           docker_context: ${{ steps.get-versions.outputs.docker-dir }}
@@ -145,7 +145,7 @@ jobs:
           limit-severities-for-sarif: true
 
       - name: Upload results to GitHub Security
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v3.29.5
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v3.29.5
         if: ${{ inputs.scan }}
         with:
           sarif_file: 'trivy-results.sarif'
