@@ -62,7 +62,7 @@ jobs:
       id-token: write
       security-events: write # push sarif to github security
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           repository: ${{ github.event.repository.owner.login }}/${{ inputs.application }}
@@ -70,9 +70,9 @@ jobs:
           persist-credentials: true
           show-progress: false
 
-      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: gradle/actions/wrapper-validation@v6.5.0
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 #v6.3.0
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: 'temurin'
           java-version: '${{ inputs.java-version }}'
@@ -87,7 +87,7 @@ jobs:
 
       - name: get versions, changelog and more
         id: get-versions
-        uses: navikt/eresept-actions/get-versions-and-more@main
+        uses: $/get-versions-and-more
         with:
           application-version: '${{ inputs.application-version }}'
 
@@ -107,7 +107,7 @@ jobs:
           df -h /
 
       - name: Setup gradle
-        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        uses: gradle/actions/setup-gradle@v6.5.0
         with:
           dependency-graph: generate-and-submit
           cache-provider: basic
@@ -128,7 +128,7 @@ jobs:
 
       - name: Docker build and push
         id: docker-build-push
-        uses: nais/docker-build-push@2cbd64fdee88210aa12d6e871b4672f036a55ee7 # v1.0.2
+        uses: nais/docker-build-push@v1.0.2
         with:
           team: teameresept
           docker_context: ${{ steps.get-versions.outputs.docker-dir }}
@@ -140,10 +140,10 @@ jobs:
             app_name=${{ inputs.application }}
 
       - name: Checkout badges
-        uses: navikt/eresept-actions/badges-checkout@main
+        uses: $/badges-checkout
 
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         if: ${{ inputs.scan }}
         with:
           image-ref: '${{ steps.docker-build-push.outputs.image }}'
@@ -154,7 +154,7 @@ jobs:
           limit-severities-for-sarif: true
 
       - name: Upload results to GitHub Security
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v3.29.5
+        uses: github/codeql-action/upload-sarif@v4.39.7
         if: ${{ inputs.scan }}
         with:
           sarif_file: 'trivy-results.sarif'
@@ -165,7 +165,7 @@ jobs:
           echo "exectime=$(( $END_TIME - ${starttime} ))" >> $GITHUB_ENV
 
       - name: Version badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: 'version'
           right: '${{ steps.get-versions.outputs.next-version }}'
@@ -174,7 +174,7 @@ jobs:
           logo: 'tag'
 
       - name: Release date badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: 'release date'
           right: '${{ steps.get-versions.outputs.current-datetime }}'
@@ -183,7 +183,7 @@ jobs:
           logo: 'calendar'
 
       - name: Time used badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: 'release execution time'
           right: '${{ env.exectime }}'
@@ -192,7 +192,7 @@ jobs:
           logo: 'stopwatch'
 
       - name: Commit badges
-        uses: navikt/eresept-actions/badges-commit@main
+        uses: $/badges-commit
 
       - name: Summary
         run: |
@@ -203,7 +203,7 @@ jobs:
 
       - name: report to slack
         if: always()
-        uses: navikt/eresept-actions/slack-notify@main
+        uses: $/slack-notify
         with:
           status: "${{ job.status }}"
           username: "release ${{ inputs.application }}:${{ steps.get-versions.outputs.next-version }}"

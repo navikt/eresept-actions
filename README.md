@@ -20,10 +20,10 @@ And finally a last step to commit all the badges.
 An example:
 ```
       - name: Checkout badges
-        uses: navikt/eresept-actions/badges-checkout@main
+        uses: $/badges-checkout
         
       - name: Some silly badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: 'silly text'
           right: 'some value, maybe from an output from an earlier step'
@@ -32,7 +32,7 @@ An example:
           logo: 'logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDggNTEyIj48IS0tISBGb250IEF3ZXNvbWUgUHJvIDYuMS4xIGJ5IEBmb250YXdlc29tZSAtIGh0dHBzOi8vZm9udGF3ZXNvbWUuY29tIExpY2Vuc2UgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbS9saWNlbnNlIChDb21tZXJjaWFsIExpY2Vuc2UpIENvcHlyaWdodCAyMDIyIEZvbnRpY29ucywgSW5jLiAtLT48cGF0aCBkPSJNOTYgMzJDOTYgMTQuMzMgMTEwLjMgMCAxMjggMEMxNDUuNyAwIDE2MCAxNC4zMyAxNjAgMzJWNjRIMjg4VjMyQzI4OCAxNC4zMyAzMDIuMyAwIDMyMCAwQzMzNy43IDAgMzUyIDE0LjMzIDM1MiAzMlY2NEg0MDBDNDI2LjUgNjQgNDQ4IDg1LjQ5IDQ0OCAxMTJWMTYwSDBWMTEyQzAgODUuNDkgMjEuNDkgNjQgNDggNjRIOTZWMzJ6TTQ0OCA0NjRDNDQ4IDQ5MC41IDQyNi41IDUxMiA0MDAgNTEySDQ4QzIxLjQ5IDUxMiAwIDQ5MC41IDAgNDY0VjE5Mkg0NDhWNDY0eiIvPjwvc3ZnPg=='
 
       - name: Another silly badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: 'another text'
           right: 'foo'
@@ -40,7 +40,7 @@ An example:
           filename: 'foo'
 
       - name: Commit badges
-        uses: navikt/eresept-actions/badges-commit@main
+        uses: $/badges-commit
 
 ```
 
@@ -52,10 +52,10 @@ This action also needs the badges branch to be checked out first, and committed 
 An example:
 ```
       - name: Checkout badges
-        uses: navikt/eresept-actions/badges-checkout@main
+        uses: $/badges-checkout
 
       - name: Create coverage badges
-        uses: navikt/eresept-actions/badges-jacoco@main
+        uses: $/badges-jacoco
 
       - name: Calculate execution time
         run: |
@@ -63,7 +63,7 @@ An example:
           echo "exectime=$(( $END_TIME - ${{ steps.starttime.outputs.starttime }} ))" >> $GITHUB_ENV
 
       - name: Time used badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: 'build execution time'
           right: '${{ env.exectime }}'
@@ -71,7 +71,7 @@ An example:
           filename: 'rel-exec-time'
 
       - name: Commit badges
-        uses: navikt/eresept-actions/badges-commit@main
+        uses: $/badges-commit
 ```
 
 The action creates badges for coverage (named `jacoco.svg`) and badges for lines (`lines.svg`) 

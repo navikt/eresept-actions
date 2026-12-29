@@ -38,7 +38,7 @@ jobs:
       id-token: write
     name: deploy ${{ inputs.file }} to ${{ inputs.cluster }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           repository: ${{ github.event.repository.full_name}}
@@ -57,12 +57,12 @@ jobs:
 
       - name: Templating
         id: template
-        uses: navikt/eresept-actions/templating@main
+        uses: $/templating
         with:
           template: .nais/${{ inputs.file }}.yaml
           variables: .nais/${{ inputs.vars }}.${{ inputs.cluster }}.yaml
 
-      - uses: nais/setup@cc4e4226c3c8e819ded324ecd8608fd905347428 # v1.0.4
+      - uses: nais/setup@v1.0.4
         with:
           team: teameresept
 
@@ -74,10 +74,10 @@ jobs:
           RESOURCE: ${{ steps.template.outputs.output }}
 
       - name: Checkout badges
-        uses: navikt/eresept-actions/badges-checkout@main
+        uses: $/badges-checkout
 
       - name: Deployed version badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: '${{ inputs.cluster }} version'
           right: '${{ env.deployver }}'
@@ -86,7 +86,7 @@ jobs:
           logo: 'tag'
 
       - name: Deployed date badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: '${{ inputs.cluster }} date'
           right: '${{ env.deploydate }}'
@@ -95,11 +95,11 @@ jobs:
           logo: 'calendar'
 
       - name: Commit badges
-        uses: navikt/eresept-actions/badges-commit@main
+        uses: $/badges-commit
 
       - name: report to slack
         if: always()
-        uses: navikt/eresept-actions/slack-notify@main
+        uses: $/slack-notify
         with:
           status: "${{ job.status }}"
           username: "eresept deploy ${{ inputs.file }}"

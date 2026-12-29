@@ -17,7 +17,7 @@ jobs:
       security-events: write # push sarif to github security
     name: Security scan of latest image in ${{ github.event.repository.name }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           repository: ${{ github.event.repository.full_name }}
@@ -33,16 +33,16 @@ jobs:
 
       - name: get versions, changelog and more
         id: get-versions
-        uses: navikt/eresept-actions/get-versions-and-more@main
+        uses: $/get-versions-and-more
 
       - name: Docker login
-        uses: nais/login@40b72a35a18ddf2ad74b632461139ab838cc2a2f #v0
+        uses: nais/login@v0
         id: login
         with:
           team: teameresept
 
       - name: Run Trivy vulnerability scanner on docker image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ steps.login.outputs.registry }}/${{ github.event.repository.name }}:${{ steps.get-versions.outputs.current-version }}
           format: "sarif"
@@ -52,7 +52,7 @@ jobs:
           limit-severities-for-sarif: true
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        uses: github/codeql-action/upload-sarif@v4.39.7
         with:
           sarif_file: "trivy-results.sarif"
 
@@ -62,10 +62,10 @@ jobs:
           echo "exectime=$(( $END_TIME - ${starttime} ))" >> $GITHUB_ENV
 
       - name: Checkout badges
-        uses: navikt/eresept-actions/badges-checkout@main
+        uses: $/badges-checkout
 
       - name: Scan date badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: 'scanned'
           right: '${{ steps.get-versions.outputs.current-datetime }}'
@@ -74,7 +74,7 @@ jobs:
           logo: 'shield'
 
       - name: Commit badges
-        uses: navikt/eresept-actions/badges-commit@main
+        uses: $/badges-commit
 
       - name: Summary
         run: echo "### Trivy scanned latest in ${exectime} seconds" >> $GITHUB_STEP_SUMMARY

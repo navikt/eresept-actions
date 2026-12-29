@@ -30,13 +30,13 @@ jobs:
       id-token: write
     steps:
       - name: Docker login
-        uses: nais/login@40b72a35a18ddf2ad74b632461139ab838cc2a2f #v0
+        uses: nais/login@v0
         id: login
         with:
           team: teameresept
 
       - name: Generate SBOM, attest and sign image
         id: attest-sign
-        uses: nais/attest-sign@bece265856c9d92fb8fe768aa178594adc64558e #v2.1.14
+        uses: nais/attest-sign@v2.1.13
         with:
           image_ref: ${{ steps.login.outputs.registry }}/${{ inputs.application }}@${{ inputs.digest }}

@@ -19,9 +19,26 @@ env:
   TZ: Europe/Oslo
 
 jobs:
+  verify-actions-lock:
+    name: Verify Actions lockfile
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Actions lockfile
+        uses: github/gh-actions-lock@verify/v0.5.1
+        with:
+          args: --verify-local
+
   build:
     timeout-minutes: 60
     name: Build ${{ github.event.repository.name }}
+    needs: verify-actions-lock
     runs-on: ubuntu-latest
     concurrency:
       group: ${{ github.workflow }}-${{ github.event.repository.name }}-${{ github.ref }}
@@ -36,27 +53,27 @@ jobs:
     env:
       slack_webhook: ${{ secrets.webhook }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: true
           show-progress: false
 
       - name: Create settings.xml
-        uses: s4u/maven-settings-action@4cfd36368400327fd45dcb28f190ae7b85533deb #v4.1.0
+        uses: s4u/maven-settings-action@v4.1.0
         with:
           repositories: '[{"id": "eresept-parent","name": "github","url": "https://maven.pkg.github.com/navikt/eresept-parent"}, {"id": "xerces","name": "github","url": "https://maven.pkg.github.com/navikt/xerces-xmlschema-1.1"}]'
           servers: '[{"id": "eresept-parent", "username": "x-access-token", "password": "${{ secrets.token }}"}, {"id": "xerces", "username": "x-access-token", "password": "${{ secrets.token }}"}]'
           path: maven-settings.xml
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 #v6.3.0
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: 'temurin'
           java-version: '${{ inputs.java-version }}'
           overwrite-settings: false
 
       - name: Cache local Maven repository
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache@v6.1.0
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ github.event.repository.name }}
@@ -73,7 +90,7 @@ jobs:
           echo "commit_sha=$(git log -1 --format=%H)" >> $GITHUB_ENV
 
       - name: Initialize CodeQL Analysis
-        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        uses: github/codeql-action/init@v4.39.7
         with:
           languages: java
 
@@ -81,12 +98,12 @@ jobs:
         run: mvn install --no-transfer-progress --settings maven-settings.xml
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        uses: github/codeql-action/analyze@v4.39.7
         with:
           category: "/language:java"
 
       - name: Publish Test Report
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce #v6.7.1
+        uses: mikepenz/action-junit-report@v6.7.1
         if: success() || failure()
         with:
           include_time_in_summary: 'true'
@@ -96,15 +113,15 @@ jobs:
 
       - name: Checkout badges
         if: ${{ github.event_name != 'pull_request' }}
-        uses: navikt/eresept-actions/badges-checkout@main
+        uses: $/badges-checkout
 
       - name: Create coverage badges
         if: ${{ github.event_name != 'pull_request' }}
-        uses: navikt/eresept-actions/badges-jacoco@main
+        uses: $/badges-jacoco
 
       - name: Last commit badge
         if: ${{ github.event_name != 'pull_request' }}
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: 'last commit'
           right: '${{ env.lastcommit }}'
@@ -119,7 +136,7 @@ jobs:
 
       - name: Time used badge
         if: ${{ github.event_name != 'pull_request' }}
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: 'build execution time'
           right: '${{ env.exectime }}'
@@ -129,7 +146,7 @@ jobs:
 
       - name: Commit badges
         if: ${{ github.event_name != 'pull_request' }}
-        uses: navikt/eresept-actions/badges-commit@main
+        uses: $/badges-commit
 
       - name: Summary
         run: echo "### Built **${REPO}** in ${exectime} seconds" >> $GITHUB_STEP_SUMMARY
@@ -138,7 +155,7 @@ jobs:
 
       - name: report to slack
         if: always()
-        uses: navikt/eresept-actions/slack-notify@main
+        uses: $/slack-notify
         with:
           status: "${{ job.status }}"
           username: "build ${{ github.event.repository.name }}"

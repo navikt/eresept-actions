@@ -44,7 +44,7 @@ jobs:
         environment: ${{ fromJson(inputs.environments) }}
     name: 'Deploy ${{ matrix.application }} ${{ inputs.application-version }} to ${{ matrix.environment }} (${{ inputs.cluster-postfix }})'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           repository: ${{ github.event.repository.owner.login }}/${{ matrix.application }}
@@ -59,7 +59,7 @@ jobs:
 
       - name: get versions, changelog and more
         id: get-versions
-        uses: navikt/eresept-actions/get-versions-and-more@main
+        uses: $/get-versions-and-more
 
       - name: Get version numbers and cluster
         run: |
@@ -77,7 +77,7 @@ jobs:
           CLUSTER_POSTFIX: ${{ inputs.cluster-postfix }}
 
       - name: Docker login
-        uses: nais/login@40b72a35a18ddf2ad74b632461139ab838cc2a2f #v0
+        uses: nais/login@v0
         id: login
         with:
           team: teameresept
@@ -95,12 +95,12 @@ jobs:
 
       - name: Templating
         id: template
-        uses: navikt/eresept-actions/templating@main
+        uses: $/templating
         with:
           template: .nais/nais.yaml
           variables: ${{ env.tmpvars }}
 
-      - uses: nais/setup@cc4e4226c3c8e819ded324ecd8608fd905347428 # v1.0.4
+      - uses: nais/setup@v1.0.4
         with:
           team: teameresept
 
@@ -117,10 +117,10 @@ jobs:
           echo "exectime=$(( $END_TIME - ${starttime} ))" >> $GITHUB_ENV
 
       - name: Checkout badges
-        uses: navikt/eresept-actions/badges-checkout@main
+        uses: $/badges-checkout
 
       - name: Deploy version badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: '${{ env.cluster }} ${{ matrix.environment }}  version'
           right: '${{ env.relversion }}'
@@ -129,7 +129,7 @@ jobs:
           logo: 'tag'
 
       - name: Deploy date badge
-        uses: navikt/eresept-actions/badges-create@main
+        uses: $/badges-create
         with:
           left: '${{ env.cluster }} ${{ matrix.environment }} date'
           right: '${{ steps.get-versions.outputs.current-datetime }}'
@@ -138,7 +138,7 @@ jobs:
           logo: 'calendar'
 
       - name: Commit badges
-        uses: navikt/eresept-actions/badges-commit@main
+        uses: $/badges-commit
 
       - name: Summary
         run: echo "### Deployed **${deployappver}** to **${E}** in **${cluster}** in ${exectime} seconds" >> $GITHUB_STEP_SUMMARY
@@ -147,7 +147,7 @@ jobs:
 
       - name: report to slack
         if: always()
-        uses: navikt/eresept-actions/slack-notify@main
+        uses: $/slack-notify
         with:
           status: "${{ job.status }}"
           username: "deploy ${{ env.deployappver }} -> ${{ env.cluster }} ${{ matrix.environment }}"
