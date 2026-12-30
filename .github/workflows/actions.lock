@@ -4,7 +4,7 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/attestation.yaml':
-        - 'nais/attest-sign@v2.1.13'
+        - 'nais/attest-sign@v2.1.14'
         - 'nais/login@v0'
     '.github/workflows/build-with-gradle.yaml':
         - 'actions/checkout@v7.0.1'
@@ -235,15 +235,15 @@ dependencies:
             - 'aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25'
             - 'oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128'
             - 'sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab'
-    'nais/attest-sign@v2.1.13':
-        ref: 'v2.1.13'
-        commit: 'sha1-537dde3388f9cc7712a0c98a21e9d10fccbca8aa'
+    'nais/attest-sign@v2.1.14':
+        ref: 'v2.1.14'
+        commit: 'sha1-bece265856c9d92fb8fe768aa178594adc64558e'
         owner_id: 29488289
         repo_id: 617411776
         uses:
             - 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9'
             - 'aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25'
-            - 'oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128'
+            - 'oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965'
             - 'sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab'
     'nais/docker-build-push@v1.0.2':
         ref: 'v1.0.2'
@@ -296,6 +296,11 @@ dependencies:
             - 'imjasonh/setup-crane@31b88efe9de28ae0ffa220711af4b60be9435f6e'
             - 'nais/login@e7cf2c159677dc7c7d599feff5f808f2bf59c7cf'
             - 'peter-evans/create-pull-request@c0f553fe549906ede9cf27b5156039d195d2ece0'
+    'oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965':
+        ref: 'v2.0.5'
+        commit: 'sha1-7aaaa39a92a58d993bf61fb110ec1fe52ce4b965'
+        owner_id: 81890686
+        repo_id: 590286646
     'oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128':
         ref: 'v2.0.4'
         commit: 'sha1-ac735097e22fe643015b0d19645f7c9a69942128'
